@@ -1,0 +1,9 @@
+node_modules/
+certs/
+.env
+.env.*
+*.pem
+*.key
+*.crt
+.DS_Store
+Thumbs.db

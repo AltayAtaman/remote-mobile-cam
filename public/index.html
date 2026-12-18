@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iPhone Webcam Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1 class="title">Local WebRTC Webcam</h1>
+        <p class="subtitle">Zero-cloud LAN bridge for iPhone Safari → OBS Studio</p>
+      </div>
+      <div id="statusBadge" class="badge">
+        <span class="dot"></span>
+        <span id="statusText">Idle</span>
+      </div>
+    </header>
+
+    <div id="certBanner" class="banner warn hidden">
+      <strong>HTTPS certificates missing:</strong> iOS Safari requires HTTPS for camera access.
+      Run <code>powershell -ExecutionPolicy Bypass -File .\scripts\setup-certs.ps1</code> and restart <code>npm start</code>.
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h2 class="card-title">iPhone Connection</h2>
+
+          <div class="field">
+            <label for="ifaceSelect">Network Interface</label>
+            <select id="ifaceSelect"></select>
+          </div>
+
+          <div class="qr-wrap">
+            <div id="qrBox" class="qr-box"></div>
+            <div style="flex: 1; min-width: 220px;">
+              <div class="field">
+                <label for="camUrl">iPhone Cam URL (HTTPS + Session Token)</label>
+                <div class="url-row">
+                  <input id="camUrl" type="text" readonly>
+                  <button id="btnCopyCam" type="button">Copy</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="obsUrl">OBS Browser Source URL (Recommended: 1920×1080)</label>
+                <div class="url-row">
+                  <input id="obsUrl" type="text" readonly>
+                  <button id="btnCopyObs" type="button">Copy</button>
+                </div>
+              </div>
+              <p class="muted-note">Active viewers: <span id="viewerCount" class="tabular">0 / 2</span></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+            <h2 class="card-title" style="margin: 0;">Local Preview (Off by Default)</h2>
+            <button id="btnTogglePreview" type="button">Enable Preview</button>
+          </div>
+          <div id="previewContainer" class="video-box hidden">
+            <video id="previewVideo" playsinline autoplay muted></video>
+          </div>
+          <p id="previewHint" class="muted-note">
+            Disabled to keep iPhone XR encoding a single H.264 stream for OBS.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2 class="card-title">WebRTC Stats</h2>
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <div class="stat-label">Codec</div>
+              <div id="statCodec" class="stat-value">—</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">Resolution</div>
+              <div id="statRes" class="stat-value">—</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">FPS</div>
+              <div id="statFps" class="stat-value">—</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">Bitrate</div>
+              <div id="statBitrate" class="stat-value">—</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">Jitter / Loss</div>
+              <div id="statJitterLoss" class="stat-value">—</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">RTT</div>
+              <div id="statRtt" class="stat-value">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Remote Camera &amp; OBS Controls</h2>
+
+          <div class="btn-group" style="margin-bottom: 10px;">
+            <button id="btnFront" type="button">Front Camera</button>
+            <button id="btnRear" type="button">Rear Camera</button>
+          </div>
+
+          <div class="grid-2" style="gap: 8px;">
+            <div class="field">
+              <label for="presetSelect">Resolution / FPS</label>
+              <select id="presetSelect">
+                <option value="720p30">720p · 30 fps</option>
+                <option value="720p60">720p · 60 fps</option>
+                <option value="1080p30">1080p · 30 fps</option>
+                <option value="1080p60">1080p · 60 fps</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bitrateSelect">Max Bitrate</label>
+              <select id="bitrateSelect">
+                <option value="2">2 Mbps</option>
+                <option value="4">4 Mbps</option>
+                <option value="6">6 Mbps</option>
+                <option value="8">8 Mbps</option>
+                <option value="10">10 Mbps</option>
+                <option value="12">12 Mbps</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>OBS View Rotation</label>
+            <div class="btn-group-4">
+              <button class="rot-btn" data-rot="0" type="button">0°</button>
+              <button class="rot-btn" data-rot="90" type="button">90°</button>
+              <button class="rot-btn" data-rot="180" type="button">180°</button>
+              <button class="rot-btn" data-rot="270" type="button">270°</button>
+            </div>
+          </div>
+
+          <div class="btn-group" style="margin-bottom: 10px;">
+            <button id="btnFit" type="button">Fit: Contain</button>
+            <button id="btnMirror" type="button">OBS Mirror: Off</button>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <label for="zoomRange">Optical / Digital Zoom (<span id="zoomVal" class="tabular">1.0×</span>)</label>
+            <input id="zoomRange" type="range" min="1" max="1" step="0.1" value="1" disabled style="width: 100%;">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/dashboard.js"></script>
+</body>
+</html>
